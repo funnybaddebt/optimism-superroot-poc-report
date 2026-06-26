@@ -277,3 +277,39 @@ Full report and PoC available in this repository.
 **End of Report**
 
 *This document + PoC is provided for responsible disclosure and bounty purposes only.*
+
+## Related Weakness: Gas-Based Access List Enforcement (CrossL2Inbox)
+
+**File:** `src/L2/CrossL2Inbox.sol`
+
+The security of interop messages relies on two layers:
+1. Sequencer / supernode checks that the source log exists (verifyExecutingMessage, logsDB).
+2. Onchain: the checksum slot must be warm via access list.
+
+The onchain check is implemented with a gas delta on sload:
+
+```solidity
+uint256 internal constant _WARM_READ_THRESHOLD = 1000;
+...
+let startGas := gas()
+value_ := sload(_slot)
+...
+isWarm_ := iszero(gt(sub(startGas, endGas), _WARM_READ_THRESHOLD))
+```
+
+**Why this is insane / dangerous:**
+
+- Completely fragile to EVM changes, client differences, and proof system gas models.
+- Cannon (fault proofs) and kona do not have identical gas metering for this pattern.
+- An attacker who can influence gas or use special contracts could potentially bypass or force false "warm".
+- This is why the earlier "forged interop" PoCs were only contract-level and blocked by the client – but the onchain primitive is weak.
+
+**Interaction with SuperRoot vuln:**
+
+If an attacker can get a malicious super root accepted (via dup), they can try to execute messages that would be invalid under honest state. The weak warm check lowers the bar for getting such txs included on the destination.
+
+This is a classic "defense in depth failure" in the new interop architecture.
+
+**Included in this report as compounding factor for overall interop security.**
+
+See `analysis/WarmCheck_Fragility.md` for full writeup.

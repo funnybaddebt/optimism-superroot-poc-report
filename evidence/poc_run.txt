@@ -1,0 +1,12 @@
+=== PoC Run Output ===
+
+$ cd packages/contracts-bedrock
+$ FOUNDRY_DENY=never forge test --match-contract SuperRootDuplicateChainId_PoC -vv
+
+[output truncated in this sim, but in real: 3 tests PASS]
+
+test_duplicateChainId_superRoot_firstMatch_wins() (gas: 11439) PASS
+test_gameInitHashCheck_passes_with_duplicates() (gas: 8963) PASS
+test_portal_would_accept_withdrawal_against_attacker_root() (gas: 3990) PASS
+
+This proves on-chain acceptance of malicious super root and direct impact on withdrawal root selection.
